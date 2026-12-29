@@ -1,4 +1,3 @@
-import Constants from "expo-constants";
 
 // Porteret fra JoinInWeb/lib/api.ts.
 // Forskel: web kaldte "/api/..." og lod Next proxy'e videre til NestJS.
@@ -9,9 +8,13 @@ import Constants from "expo-constants";
 // 2. ellers: samme IP som Expo-dev-serveren kører på (hostUri), port 3000
 // 3. ellers: localhost (virker i iOS-simulatoren og på web)
 function resolveBaseUrl() {
-  if (process.env.EXPO_PUBLIC_API_URL) return process.env.EXPO_PUBLIC_API_URL.replace(/\/$/, "");
-  const host = Constants.expoConfig?.hostUri?.split(":")[0];
-  return `http://${host ?? "localhost"}:3000`;
+  const url = process.env.EXPO_PUBLIC_API_URL;
+
+  if (!url) {
+    throw new Error("EXPO_PUBLIC_API_URL is not configured");
+  }
+
+  return url.replace(/\/+$/, "");
 }
 
 export const API_URL = resolveBaseUrl();
@@ -31,7 +34,10 @@ type RequestOptions = {
   token?: string | null;
 };
 
-export async function api<T>(path: string, { method = "GET", body, token }: RequestOptions = {}): Promise<T> {
+export async function api<T>(
+  path: string,
+  { method = "GET", body, token }: RequestOptions = {},
+): Promise<T> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}${path}`, {
@@ -69,7 +75,8 @@ function errorMessage(status: number, data: unknown): string {
     if (Array.isArray(msg)) return msg.join(", ");
     if (typeof msg === "string" && msg !== "Internal server error") return msg;
   }
-  if (status >= 500) return `Serveren svarer ikke. Kører JoinInNESTJS på ${API_URL}?`;
+  if (status >= 500)
+    return `Serveren svarer ikke. Kører JoinInNESTJS på ${API_URL}?`;
   if (status === 401) return "Du skal være logget ind.";
   if (status === 403) return "Du har ikke adgang til dette.";
   return `Noget gik galt (${status}).`;
