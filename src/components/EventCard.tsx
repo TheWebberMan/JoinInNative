@@ -17,12 +17,16 @@ export default function EventCard({
   canJoin,
   participating,
   onToggleJoin,
+  onReport,
+  showReportCount = false,
   compact = false,
 }: {
   event: JoinInEvent;
   canJoin?: boolean;
   participating?: boolean;
   onToggleJoin?: () => Promise<void>;
+  onReport?: () => void; // vises som ⚑-knap øverst til højre (ikke for værten)
+  showReportCount?: boolean; // admins ser hvor mange der har rapporteret eventet
   compact?: boolean;
 }) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -41,7 +45,25 @@ export default function EventCard({
             <Text style={{ fontSize: 48 }}>{TAG_EMOJI[event.tags[0]] ?? "📅"}</Text>
           </View>
         )}
-        <View style={{ position: "absolute", left: 10, top: 10, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {onReport && (
+          <Pressable
+            onPress={onReport}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`Rapportér ${event.title}`}
+            style={{ position: "absolute", right: 10, top: 10, zIndex: 1, width: 36, height: 36, borderRadius: 18, backgroundColor: "rgba(24,24,27,0.6)", alignItems: "center", justifyContent: "center" }}
+          >
+            <Text style={{ color: colors.white, fontSize: 16 }}>⚑</Text>
+          </Pressable>
+        )}
+        {showReportCount && !!event.reportCount && (
+          <View style={{ position: "absolute", right: 10, bottom: 10, backgroundColor: colors.rose, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
+            <Text style={{ color: colors.white, fontSize: 12, fontWeight: "700" }}>
+              ⚑ {event.reportCount} {event.reportCount === 1 ? "rapport" : "rapporter"}
+            </Text>
+          </View>
+        )}
+        <View style={{ position: "absolute", left: 10, top: 10, right: onReport ? 54 : 10, flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
           {event.tags.map((tag) => (
             <View key={tag} style={{ backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2 }}>
               <Text style={{ fontSize: 12, fontWeight: "600", color: colors.ink }}>

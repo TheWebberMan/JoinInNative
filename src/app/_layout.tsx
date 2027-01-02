@@ -42,10 +42,11 @@ function RootStack() {
         <Stack.Screen name="events/[id]/index" options={{ title: "" }} />
         <Stack.Screen name="events/new" options={{ title: "Opret event", presentation: "modal" }} />
         <Stack.Screen name="events/[id]/edit" options={{ title: "Rediger event", presentation: "modal" }} />
+        {/* Admins og værten – backenden afviser alle andre med 403 */}
+        <Stack.Screen name="events/[id]/participants" options={{ title: "Deltagere", presentation: "modal" }} />
 
         {/* Kun admins */}
         <Stack.Protected guard={isAdmin}>
-          <Stack.Screen name="events/[id]/participants" options={{ title: "Deltagere", presentation: "modal" }} />
           <Stack.Screen name="admin/users" options={{ title: "Brugere" }} />
         </Stack.Protected>
       </Stack.Protected>

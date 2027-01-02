@@ -4,8 +4,9 @@ import { FlatList, Pressable, RefreshControl, ScrollView, Switch, Text, TextInpu
 import { useAuth } from "@/lib/auth";
 import { deletedEventIds, normalizeEvent } from "@/lib/events";
 import { useParticipation } from "@/lib/participation";
-import { EVENT_TAGS, TAG_EMOJI, TAG_LABELS, type EventTag, type JoinInEvent } from "@/lib/types";
+import { EVENT_REPORT_REASONS, EVENT_TAGS, TAG_EMOJI, TAG_LABELS, type EventTag, type JoinInEvent, type ReportResult } from "@/lib/types";
 import EventCard from "@/components/EventCard";
+import ReportSheet from "@/components/ReportSheet";
 import { Button, Chip, colors, Empty, Notice, styles, useToast } from "@/components/ui";
 
 // Porteret fra JoinInWeb/app/page.tsx (eventlisten).
@@ -25,6 +26,7 @@ export default function EventsScreen() {
   const [search, setSearch] = useState("");
   const [tagFilter, setTagFilter] = useState<EventTag | null>(null);
   const [onlyMine, setOnlyMine] = useState(false);
+  const [reporting, setReporting] = useState<JoinInEvent | null>(null);
 
   // GET /events (kræver login – backenden filtrerer på brugerens alder)
   const load = useCallback(async () => {
@@ -62,6 +64,13 @@ export default function EventsScreen() {
     } catch (err) {
       toast(err instanceof Error ? err.message : "Noget gik galt", "error");
     }
+  }
+
+  // POST /events/report/:id – én rapport pr. bruger pr. event
+  async function reportEvent(event: JoinInEvent, reason: string) {
+    const result = await request<ReportResult>(`/events/report/${event.id}`, { method: "POST", body: { reason } });
+    setReporting(null);
+    toast(result.alreadyReported ? "Du havde allerede rapporteret eventet – grunden er opdateret" : "Tak – eventet er rapporteret");
   }
 
   const header = (
@@ -135,8 +144,25 @@ export default function EventsScreen() {
         }
         renderItem={({ item }) => {
           const isHost = item.host?.id === session?.id;
-          return <EventCard event={item} canJoin={!isHost} participating={isParticipating(item.id)} onToggleJoin={() => toggleJoin(item)} />;
+          return (
+            <EventCard
+              event={item}
+              canJoin={!isHost}
+              participating={isParticipating(item.id)}
+              onToggleJoin={() => toggleJoin(item)}
+              onReport={isHost ? undefined : () => setReporting(item)}
+              showReportCount={isAdmin}
+            />
+          );
         }}
+      />
+      <ReportSheet
+        visible={!!reporting}
+        title="Rapportér event"
+        intro={reporting ? `Hvad er der galt med "${reporting.title}"?` : ""}
+        reasons={EVENT_REPORT_REASONS}
+        onSubmit={(reason) => reportEvent(reporting!, reason)}
+        onClose={() => setReporting(null)}
       />
     </>
   );

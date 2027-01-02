@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMyAge } from "@/lib/useMyAge";
 import { KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
 import { joinDate, splitDate } from "@/lib/events";
 import { EVENT_TAGS, TAG_EMOJI, TAG_LABELS, type EventInput, type EventTag, type JoinInEvent } from "@/lib/types";
@@ -29,6 +30,12 @@ export default function EventForm({
   const [maxAge, setMaxAge] = useState(String(initial?.maxAge ?? 99));
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Nyt event: udvid standardintervallet (18–99), så det altid inkluderer værtens egen alder
+  const myAge = useMyAge((age) => {
+    if (initial) return;
+    setMinAge((v) => String(Math.min(Number(v) || 18, age)));
+    setMaxAge((v) => String(Math.max(Number(v) || 99, age)));
+  });
 
   const toggleTag = (tag: EventTag) => setTags((t) => (t.includes(tag) ? t.filter((x) => x !== tag) : [...t, tag]));
 
@@ -41,6 +48,7 @@ export default function EventForm({
     if (!date) return setError("Skriv datoen som ÅÅÅÅ-MM-DD og tiden som TT:MM.");
     if (!Number.isInteger(min) || !Number.isInteger(max) || min < 0 || max > 120 || min > max)
       return setError("Aldersgruppen skal være hele tal mellem 0 og 120, og min ≤ max.");
+    if (myAge !== null && (myAge < min || myAge > max)) return setError(`Aldersgruppen skal inkludere din egen alder (${myAge} år).`);
 
     setError(null);
     setSaving(true);
@@ -87,6 +95,7 @@ export default function EventForm({
             <Field label="Maks. alder" value={maxAge} onChangeText={setMaxAge} keyboardType="number-pad" />
           </View>
         </View>
+        {myAge !== null && <Text style={{ fontSize: 13, color: "#71717a", marginTop: -8 }}>Du er {myAge} år, så din alder skal være med i intervallet.</Text>}
 
         {error && <Notice text={error} />}
         <Button title={submitLabel} busy={saving} onPress={submit} />

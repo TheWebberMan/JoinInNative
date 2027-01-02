@@ -5,8 +5,9 @@ import { Alert, ScrollView, Text, View } from "react-native";
 import { useAuth } from "@/lib/auth";
 import { deletedEventIds, formatDate, normalizeEvent } from "@/lib/events";
 import { useParticipation } from "@/lib/participation";
-import { TAG_EMOJI, TAG_LABELS, type JoinInEvent } from "@/lib/types";
+import { EVENT_REPORT_REASONS, TAG_EMOJI, TAG_LABELS, type JoinInEvent, type ReportResult } from "@/lib/types";
 import EventCard from "@/components/EventCard";
+import ReportSheet from "@/components/ReportSheet";
 import { Button, colors, Empty, Notice, styles, useToast } from "@/components/ui";
 
 // Porteret fra JoinInWeb/app/events/[id]/EventDetail.tsx.
@@ -27,6 +28,7 @@ export default function EventDetailScreen() {
   const [busy, setBusy] = useState(false);
   const [imgFailed, setImgFailed] = useState(false);
   const [related, setRelated] = useState<JoinInEvent[] | null>(null);
+  const [reporting, setReporting] = useState(false);
 
   // GET /events/:id og GET /events/related/:id – hentes igen når skærmen får fokus (fx efter Rediger)
   useFocusEffect(
@@ -69,6 +71,13 @@ export default function EventDetailScreen() {
     } finally {
       setBusy(false);
     }
+  }
+
+  // POST /events/report/:id
+  async function reportEvent(reason: string) {
+    const result = await request<ReportResult>(`/events/report/${event!.id}`, { method: "POST", body: { reason } });
+    setReporting(false);
+    toast(result.alreadyReported ? "Du havde allerede rapporteret eventet – grunden er opdateret" : "Tak – eventet er rapporteret");
   }
 
   function confirmDelete() {
@@ -147,11 +156,17 @@ export default function EventDetailScreen() {
               <Button title={participating ? "Afmeld" : "Deltag"} variant={participating ? "ghost" : "primary"} busy={busy} onPress={toggleJoin} />
             </>
           )}
-          {isAdmin && (
+          {(isAdmin || isHost) && (
             <Button
               title="Se deltagere"
               variant="ghost"
-              onPress={() => router.push({ pathname: "/events/[id]/participants", params: { id: String(event.id), title: event.title } })}
+              onPress={() =>
+                router.push({
+                  pathname: "/events/[id]/participants",
+                  // host=1: værten får en "Anmeld"-knap ud for hver deltager
+                  params: { id: String(event.id), title: event.title, ...(isHost ? { host: "1" } : {}) },
+                })
+              }
             />
           )}
           {isHost && (
@@ -165,6 +180,7 @@ export default function EventDetailScreen() {
               <Button title="Slet" variant="danger" style={{ flex: 1 }} onPress={confirmDelete} />
             </View>
           )}
+          {!isHost && <Button title="⚑ Rapportér event" variant="ghost" onPress={() => setReporting(true)} />}
         </View>
 
         {/* Relaterede events (to hop i grafen: deltagere → deres andre events) */}
@@ -186,6 +202,14 @@ export default function EventDetailScreen() {
           </ScrollView>
         )}
       </View>
+      <ReportSheet
+        visible={reporting}
+        title="Rapportér event"
+        intro={`Hvad er der galt med "${event.title}"?`}
+        reasons={EVENT_REPORT_REASONS}
+        onSubmit={reportEvent}
+        onClose={() => setReporting(false)}
+      />
     </ScrollView>
   );
 }

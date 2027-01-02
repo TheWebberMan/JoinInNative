@@ -64,6 +64,7 @@ export interface JoinInEvent {
   maxAge: number | null;
   host: EventHost | null;
   participantCount: number;
+  reportCount?: number; // kun med for admins
 }
 
 // Body til POST /events (PATCH sender en delmængde)
@@ -76,6 +77,29 @@ export interface Participant {
   id: string;
   name: string;
   joinedAt: string;
+  reportedByMe?: boolean; // værten har allerede anmeldt deltageren for dette event
+}
+
+// Grundene backenden accepterer (se ReportReason i JoinInNESTJS). Kopieret fra JoinInWeb/lib/types.ts.
+export type ReportReason = "INAPPROPRIATE" | "SPAM" | "HARASSMENT" | "NO_SHOW" | "OTHER";
+
+export const EVENT_REPORT_REASONS: { value: ReportReason; label: string }[] = [
+  { value: "INAPPROPRIATE", label: "Upassende indhold" },
+  { value: "SPAM", label: "Spam, reklame eller svindel" },
+  { value: "HARASSMENT", label: "Chikane eller trusler" },
+  { value: "OTHER", label: "Andet" },
+];
+
+export const USER_REPORT_REASONS: { value: ReportReason; label: string }[] = [
+  { value: "INAPPROPRIATE", label: "Upassende opførsel" },
+  { value: "HARASSMENT", label: "Chikane eller trusler" },
+  { value: "NO_SHOW", label: "Mødte ikke op" },
+  { value: "SPAM", label: "Spam eller svindel" },
+  { value: "OTHER", label: "Andet" },
+];
+
+export interface ReportResult {
+  alreadyReported: boolean;
 }
 
 export interface User {
